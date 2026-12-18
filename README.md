@@ -121,7 +121,7 @@ vendor-specific fixes as hypotheses on other hardware until someone confirms the
 The current version is in [VERSION](VERSION), and [CHANGELOG.md](CHANGELOG.md) lists what changed. Versions
 follow [Semantic Versioning](https://semver.org/): a **major** version means a machine set up with an older
 version needs changes (read the changelog first), a minor one adds steps or experiences, a patch fixes or
-confirms. Releases are git tags `vX.Y.Z`.
+confirms. Releases are git tags `vX.Y.Z`; each has a GitHub release page with its changelog.
 
 ## License
 

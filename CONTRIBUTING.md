@@ -101,7 +101,10 @@ A release (maintainers):
 2. Rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD` and add a new empty `## [Unreleased]` above it;
    update the compare links at the bottom.
 3. Write `X.Y.Z` into `VERSION`; `python3 tools/check.py` checks that it matches the newest release in the changelog.
-4. Commit, then tag: `git tag -a vX.Y.Z -m "Incusium X.Y.Z"` and push the tag.
+4. Commit, then tag: `git tag -a vX.Y.Z -m "Incusium X.Y.Z"` and push the tag. The
+   [release workflow](.github/workflows/release.yml) then runs `tools/check.py`, checks the tag against
+   `VERSION`, and publishes a GitHub release whose notes are the version's changelog section
+   (`python3 tools/release_notes.py X.Y.Z` shows them locally).
 
 ## Submitting
 

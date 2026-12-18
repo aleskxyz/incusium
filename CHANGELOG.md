@@ -23,6 +23,8 @@ First release.
 - 48 experiences (EXP-0001–EXP-0056), anonymised reference configs and scripts, templates for steps and
   experiences, `tools/check.py`.
 - AGENTS.md with the rules for replaying agents, CONTRIBUTING.md, GPL-3.0-or-later license.
+- Versioning: `VERSION`, this changelog, and a GitHub workflow that publishes a release with the version's
+  changelog section when a tag `vX.Y.Z` is pushed.
 
 [Unreleased]: https://github.com/aleskxyz/incusium/compare/v1.0.0...HEAD
 [1.0.0]: https://github.com/aleskxyz/incusium/releases/tag/v1.0.0
