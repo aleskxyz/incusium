@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate experiences and links, rebuild experiences/INDEX.md.
+"""Validate experiences, links and VERSION against CHANGELOG.md, rebuild experiences/INDEX.md.
 
 usage: python3 tools/check.py            # validate + write INDEX.md
        python3 tools/check.py --check    # validate, fail if INDEX.md would change (CI)
@@ -72,6 +72,24 @@ def check_links():
                 continue
             if not (md.parent / path).resolve().exists():
                 errors.append(f"{md.relative_to(ROOT)}: broken link -> {target}")
+
+
+def check_version():
+    vfile, cfile = ROOT / "VERSION", ROOT / "CHANGELOG.md"
+    if not vfile.exists() or not cfile.exists():
+        errors.append("VERSION and CHANGELOG.md must both exist")
+        return
+    version = vfile.read_text(encoding="utf-8").strip()
+    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        errors.append(f"VERSION: not MAJOR.MINOR.PATCH: {version!r}")
+    changelog = cfile.read_text(encoding="utf-8")
+    if "## [Unreleased]" not in changelog:
+        errors.append("CHANGELOG.md: no '## [Unreleased]' section")
+    released = re.findall(r"^## \[(\d+\.\d+\.\d+)\] - \d{4}-\d{2}-\d{2}$", changelog, re.M)
+    if not released:
+        errors.append("CHANGELOG.md: no released version ('## [X.Y.Z] - YYYY-MM-DD')")
+    elif released[0] != version:
+        errors.append(f"VERSION is {version}, newest release in CHANGELOG.md is {released[0]}")
 
 
 def main():
@@ -151,6 +169,7 @@ def main():
         print("INDEX.md updated")
 
     check_links()
+    check_version()
 
     for w in warnings:
         print("warning:", w)

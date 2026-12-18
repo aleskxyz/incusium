@@ -106,7 +106,8 @@ vendor-specific fixes, so an agent on other hardware can tell which ones apply.
 | [experiences/](experiences/INDEX.md) | one file per lesson learned: symptom, cause, fix, evidence, when it applies |
 | [reference/](reference/) | working configs and scripts the steps and experiences use (anonymised) |
 | [templates/](templates/) | templates for new steps and experiences |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | how to add, confirm or supersede experiences |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | how to add, confirm or supersede experiences; versioning |
+| [CHANGELOG.md](CHANGELOG.md), [VERSION](VERSION) | what changed in each version; the current version |
 | [tools/check.py](tools/check.py) | checks experiences and links, rebuilds `experiences/INDEX.md` |
 
 ## Status of the evidence
@@ -114,6 +115,13 @@ vendor-specific fixes, so an agent on other hardware can tell which ones apply.
 The experiences come from one machine so far: Intel i7-8700, Intel Arc A310, Intel AX200, Debian 13,
 Zabbly kernel 7.3, Incus 7.7, Windows 11 Pro build 26300, Fedora 44 with Plasma 6.8. Treat
 vendor-specific fixes as hypotheses on other hardware until someone confirms them there.
+
+## Versioning
+
+The current version is in [VERSION](VERSION), and [CHANGELOG.md](CHANGELOG.md) lists what changed. Versions
+follow [Semantic Versioning](https://semver.org/): a **major** version means a machine set up with an older
+version needs changes (read the changelog first), a minor one adds steps or experiences, a patch fixes or
+confirms. Releases are git tags `vX.Y.Z`.
 
 ## License
 

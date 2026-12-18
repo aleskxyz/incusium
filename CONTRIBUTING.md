@@ -82,7 +82,28 @@ experience findable. Quick check:
 grep -rnE '[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}|S-1-5-21|/home/[a-z]|@[a-z0-9-]+\.[a-z]' experiences reference
 ```
 
+## Versioning and changelog
+
+The guide has one version, in [VERSION](VERSION), following [Semantic Versioning](https://semver.org/):
+
+| Part | When | Examples |
+|---|---|---|
+| **MAJOR** | a machine set up with the previous version needs changes to match, or agents and links break | a renamed command, path, profile or volume; a renumbered step; a changed experience ID; a moved folder |
+| **MINOR** | something new, nothing existing needs redoing | a new step or optional feature, new experiences, a new reference file |
+| **PATCH** | corrections and evidence | a fixed command or link, clearer text, a confirmation, a status or confidence change |
+
+Every change adds a line to [CHANGELOG.md](CHANGELOG.md) under `## [Unreleased]`, in the group that fits
+(`Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`). Name the step or experience it touches,
+and say what an existing setup has to do for a MAJOR change.
+
+A release (maintainers):
+1. Pick the version from the largest change under `Unreleased`.
+2. Rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD` and add a new empty `## [Unreleased]` above it;
+   update the compare links at the bottom.
+3. Write `X.Y.Z` into `VERSION`; `python3 tools/check.py` checks that it matches the newest release in the changelog.
+4. Commit, then tag: `git tag -a vX.Y.Z -m "Incusium X.Y.Z"` and push the tag.
+
 ## Submitting
 
 If the repository has a remote: branch, commit, pull request. Describe the machine in the PR,
-and mention which experiences you added or confirmed. Without a remote: send the new files.
+mention which experiences you added or confirmed, and include the `CHANGELOG.md` line. Without a remote: send the new files.
