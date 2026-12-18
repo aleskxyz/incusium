@@ -1,0 +1,9 @@
+#!/bin/bash
+# Intel AX200 Bluetooth (8087:0029) to a VM (EXP-0012): keep btusb off the chip (udev rule
+# 79-incus-devwatch-btusb.rules honours the flag), unload btusb, reset the chip to its bootloader
+# so Windows loads its own firmware.
+. /usr/local/lib/incus-devwatch/lib.sh
+is_vm && has_usb 8087:0029 || exit 0
+touch /run/incus-devwatch-btusb-off
+modprobe -r btusb && log "btusb unloaded"
+/usr/local/sbin/ibt-bootloader 8087:0029

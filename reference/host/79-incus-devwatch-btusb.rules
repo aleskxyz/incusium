@@ -1,0 +1,5 @@
+# Intel AX200 Bluetooth (8087:0029) passed to win11: while incus-devwatch holds the flag file,
+# don't auto-load a driver module for it (btusb would grab the chip and load the host firmware
+# when it re-enumerates for Windows). Must run before 80-drivers.rules.
+# Docs: vm-guide (guide/04-07, experiences/)
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_interface", ATTRS{idVendor}=="8087", ATTRS{idProduct}=="0029", TEST=="/run/incus-devwatch-btusb-off", ENV{MODALIAS}=""

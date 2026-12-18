@@ -1,0 +1,20 @@
+# raw.lxc for a privileged desktop container (Incus): lines Incus has no native key for
+lxc.apparmor.profile = unconfined
+# Incus drops sys_time sys_module sys_rawio itself; add the two that other container setups also drop
+lxc.cap.drop = mac_admin mac_override
+# shared host network (no own NIC; Bluetooth, SSH 2222)
+lxc.net.0.type = none
+# input, sound, webcam
+lxc.cgroup2.devices.allow = c 13:* rwm
+lxc.cgroup2.devices.allow = c 116:* rwm
+lxc.cgroup2.devices.allow = c 81:* rwm
+lxc.mount.entry = /dev/input dev/input none bind,optional,create=dir
+lxc.mount.entry = /dev/snd dev/snd none bind,optional,create=dir
+lxc.mount.auto = sys:rw
+# disks: USB/SATA, NVMe, device-mapper, loop devices (/dev/loop-control: device "loop-control")
+lxc.cgroup2.devices.allow = b 8:* rwm
+lxc.cgroup2.devices.allow = b 259:* rwm
+lxc.cgroup2.devices.allow = b 252:* rwm
+lxc.cgroup2.devices.allow = b 7:* rwm
+# optional: host root at /host, read-only; needs ct-host-readonly.service in the CT (EXP-0046)
+# lxc.mount.entry = / host none rbind,ro,create=dir 0 0

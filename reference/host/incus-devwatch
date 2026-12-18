@@ -1,0 +1,215 @@
+#!/usr/bin/python3 -I
+# incus-devwatch: run hook scripts on Incus instance events.
+#
+# Hook points (executables in /etc/incus-devwatch/<point>.d/, run in name order, like run-parts):
+#   starting  Incus "Starting instance" operation: before Incus detaches any device from the host
+#   started   lifecycle instance-started
+#   stopped   lifecycle instance-stopped / instance-shutdown, and a failed start.
+#             Also once per stopped instance when the watcher starts (host boot), INCUS_REASON=startup.
+#   periodic  no instance; each hook on its own interval, declared in the script by a line
+#             "# period: <n>[s|m|h]" in its first 20 lines (default 5m, "0" = never).
+#             Checked every 10 s; skipped while an instance is starting; a hook never overlaps itself.
+#
+# Environment for hooks:
+#   INCUS_EVENT     starting | started | stopped | periodic
+#   INCUS_REASON    the Incus event behind it (e.g. instance-shutdown, start-failed, startup)
+#   INCUS_INSTANCE  instance name (empty for periodic)
+#   INCUS_TYPE      container | virtual-machine
+#   INCUS_PCI       PCI addresses of the instance's gpu(pci=) / pci devices, e.g. "0000:03:00.0 0000:04:00.0"
+#   INCUS_USB       vendor:product of its usb devices, e.g. "8087:0029 046d:c548"
+#   INCUS_DEVICES   path of a JSON file with the instance's expanded devices
+#   INCUS_PROFILES  its profiles, space separated
+# Hooks of one instance run one event at a time, in their own thread; other instances aren't blocked.
+# A failing hook is logged and the next one runs. Helpers for hooks: /usr/local/lib/incus-devwatch/lib.sh
+import json, os, queue, select, subprocess, sys, threading, time
+
+HOOKS = "/etc/incus-devwatch"
+RUN = "/run/incus-devwatch"
+TIMEOUT = 300
+DEFAULT_PERIOD = 300
+TICK = 10
+STARTED = time.time()
+STARTING = set()          # instances with a start in progress (starting hooks already queued)
+WORKERS = {}              # instance -> queue
+LOCK = threading.Lock()
+
+
+def log(msg):
+    print(msg, flush=True)
+
+
+def query(path):
+    r = subprocess.run(["incus", "query", path], capture_output=True, text=True)
+    return json.loads(r.stdout) if r.returncode == 0 else None
+
+
+def norm_pci(a):
+    return a if a.count(":") == 2 else "0000:" + a
+
+
+def instance_env(name):
+    inst = query(f"/1.0/instances/{name}") or {}
+    devs = inst.get("expanded_devices") or {}
+    pci, usb = [], []
+    for d in devs.values():
+        if d.get("type") == "gpu" and d.get("pci"):
+            pci.append(norm_pci(d["pci"]))
+        elif d.get("type") == "pci" and d.get("address"):
+            pci.append(norm_pci(d["address"]))
+        elif d.get("type") == "usb" and d.get("vendorid"):
+            usb.append(f'{d["vendorid"].lower()}:{d.get("productid", "").lower()}')
+    os.makedirs(RUN, exist_ok=True)
+    path = f"{RUN}/{name}.devices.json"
+    with open(path, "w") as f:
+        json.dump(devs, f, indent=1)
+    return {"INCUS_INSTANCE": name, "INCUS_TYPE": inst.get("type", ""), "INCUS_PCI": " ".join(pci),
+            "INCUS_USB": " ".join(usb), "INCUS_DEVICES": path, "INCUS_PROFILES": " ".join(inst.get("profiles") or [])}
+
+
+def list_hooks(point):
+    d = f"{HOOKS}/{point}.d"
+    return sorted(h for h in os.listdir(d) if not h.startswith(".") and os.access(f"{d}/{h}", os.X_OK)
+                  and os.path.isfile(f"{d}/{h}")) if os.path.isdir(d) else []
+
+
+def run_hooks(point, reason, name=None, only=None):
+    d = f"{HOOKS}/{point}.d"
+    hooks = only if only is not None else list_hooks(point)
+    if not hooks:
+        return
+    env = dict(os.environ, INCUS_EVENT=point, INCUS_REASON=reason,
+               PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin")
+    env.update(instance_env(name) if name else {"INCUS_INSTANCE": ""})
+    tag = f"{point} {name}" if name else point
+    if point != "periodic":
+        log(f"[{tag}] {reason}: {len(hooks)} hooks")
+    for h in hooks:
+        t0 = time.time()
+        try:
+            p = subprocess.Popen([f"{d}/{h}"], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            for line in p.stdout:
+                log(f"[{tag}] {h}: {line.rstrip()}")
+            rc = p.wait(timeout=TIMEOUT)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            rc = "timeout"
+        except OSError as e:
+            rc = f"error {e}"
+        if rc != 0:
+            log(f"[{tag}] {h}: exit {rc} after {time.time() - t0:.0f}s")
+
+
+def worker(name, q):
+    while True:
+        point, reason = q.get()
+        if point == "stopped":                 # coalesce duplicate stop events queued meanwhile
+            while not q.empty() and q.queue[0][0] == "stopped":
+                q.get()
+        try:
+            run_hooks(point, reason, name)
+        except Exception as e:                 # never let one instance's thread die
+            log(f"[{point} {name}] watcher error: {e!r}")
+
+
+def enqueue(name, point, reason):
+    with LOCK:
+        if name not in WORKERS:
+            WORKERS[name] = queue.Queue()
+            threading.Thread(target=worker, args=(name, WORKERS[name]), daemon=True).start()
+        WORKERS[name].put((point, reason))
+
+
+def hook_period(path):
+    """seconds from a '# period: 15m' line in the first 20 lines; default DEFAULT_PERIOD"""
+    try:
+        with open(path, errors="replace") as f:
+            for _, line in zip(range(20), f):
+                line = line.strip()
+                if line.lower().startswith("# period:"):
+                    v = line.split(":", 1)[1].strip().lower()
+                    mult = {"s": 1, "m": 60, "h": 3600}.get(v[-1:], 1)
+                    return int(float(v.rstrip("smh")) * mult)
+    except (OSError, ValueError):
+        pass
+    return DEFAULT_PERIOD
+
+
+LAST_RUN, RUNNING = {}, set()     # periodic hook -> last start time / hooks running now
+
+
+def periodic_tick():
+    now = time.time()
+    for h in list_hooks("periodic"):
+        period = hook_period(f"{HOOKS}/periodic.d/{h}")
+        LAST_RUN.setdefault(h, STARTED)           # first run one period after the watcher started
+        if period <= 0 or h in RUNNING or now - LAST_RUN[h] < period:
+            continue
+        LAST_RUN[h] = now
+        RUNNING.add(h)
+
+        def run(h=h, period=period):
+            try:
+                run_hooks("periodic", f"every {period}s", only=[h])
+            finally:
+                RUNNING.discard(h)
+        threading.Thread(target=run, daemon=True).start()
+
+
+def iname(s):
+    return s.rstrip("/").split("/")[-1].split("?")[0]
+
+
+def handle(ev):
+    md = ev.get("metadata") or {}
+    if ev.get("type") == "operation" and md.get("description") == "Starting instance":
+        for r in (md.get("resources") or {}).get("instances", []):
+            name = iname(r)
+            if md.get("status") in ("Pending", "Running"):
+                if name not in STARTING:
+                    STARTING.add(name)
+                    enqueue(name, "starting", "start-operation")
+            elif md.get("status") in ("Success", "Failure", "Cancelled"):
+                STARTING.discard(name)
+                if md.get("status") != "Success":
+                    enqueue(name, "stopped", "start-failed")
+        return
+    action = md.get("action")
+    if action == "instance-started":
+        name = iname(md.get("source", ""))
+        if name not in STARTING:               # start operation missed: run starting first
+            enqueue(name, "starting", "instance-started (late)")
+        STARTING.discard(name)
+        enqueue(name, "started", action)
+    elif action in ("instance-stopped", "instance-shutdown"):
+        name = iname(md.get("source", ""))
+        STARTING.discard(name)
+        enqueue(name, "stopped", action)
+
+
+def main():
+    for i in query("/1.0/instances?recursion=1") or []:
+        if i.get("status") != "Running":
+            enqueue(i["name"], "stopped", "startup")
+    p = subprocess.Popen(["incus", "monitor", "--type=lifecycle", "--type=operation", "--format=json"],
+                         stdout=subprocess.PIPE, text=True)
+    os.set_blocking(p.stdout.fileno(), False)
+    dec, buf, tick = json.JSONDecoder(), "", time.time()
+    while p.poll() is None:
+        r, _, _ = select.select([p.stdout], [], [], TICK)
+        if r:
+            buf += p.stdout.read() or ""
+        while buf.strip():
+            try:
+                ev, end = dec.raw_decode(buf.lstrip())
+            except json.JSONDecodeError:
+                break
+            buf = buf.lstrip()[end:]
+            handle(ev)
+        if time.time() - tick >= TICK and not STARTING:
+            tick = time.time()
+            periodic_tick()
+    sys.exit(p.returncode or 1)
+
+
+if __name__ == "__main__":
+    main()

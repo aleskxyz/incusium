@@ -1,0 +1,2 @@
+# GPU reports a connector change (monitor connected/disconnected): let the login screen turn it on
+ACTION=="change", SUBSYSTEM=="drm", ENV{HOTPLUG}=="1", RUN+="/usr/bin/systemctl --no-block start greeter-monitor-on.service"

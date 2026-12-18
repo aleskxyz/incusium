@@ -1,0 +1,11 @@
+#!/bin/bash
+# Remember the hub port of each USB device the VM will get, before it is detached or reset:
+# started.d/50-usb-port-cycle needs it if the device drops off the bus during the start.
+. /usr/local/lib/incus-devwatch/lib.sh
+is_vm || exit 0
+mkdir -p "$STATE/usb-ports"
+for id in $INCUS_USB; do
+  d=$(usb_dev "$id") || continue
+  [ -e "$d/port" ] && readlink -f "$d/port" > "$STATE/usb-ports/$id"
+done
+exit 0

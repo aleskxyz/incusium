@@ -1,0 +1,13 @@
+# ~/.coi/config.toml in the desktop container (step 13)
+
+[incus]
+project = "coi"
+# Incus refuses "shift" for a disk path a restricted project limits; Coi then uses raw.idmap (EXP-0054).
+disable_shift = true
+
+[container]
+storage_pool = "<pool>"
+
+[network]
+# restricted: internet yes, LAN and private ranges no. open: everything. See Coi's Network Isolation docs.
+mode = "restricted"

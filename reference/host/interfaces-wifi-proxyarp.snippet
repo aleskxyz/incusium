@@ -1,0 +1,15 @@
+# Append to /etc/network/interfaces (Debian ifupdown + bridge-utils).
+# Guests on bridge <pubbr> get LAN addresses from <guest-range> (e.g. the upper half of the LAN /24),
+# with static IPs, the LAN router as gateway. The host answers ARP for them on Wi-Fi and routes.
+# "inet manual", not "inet static": Debian's ifupdown wants an address for static; the bridge needs none.
+auto <pubbr>
+iface <pubbr> inet manual
+	bridge-ports none
+	bridge-stp off
+	bridge-fd 0
+	post-up echo 1 > /proc/sys/net/ipv4/ip_forward
+	post-up echo 1 > /proc/sys/net/ipv4/conf/<wlan>/proxy_arp
+	post-up echo 1 > /proc/sys/net/ipv4/conf/<pubbr>/proxy_arp
+	post-up echo 0 > /proc/sys/net/ipv4/conf/<pubbr>/send_redirects
+	post-up ip route add <guest-range> dev <pubbr>
+	pre-down ip route del <guest-range> dev <pubbr> || true

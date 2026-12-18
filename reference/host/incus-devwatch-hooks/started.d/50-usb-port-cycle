@@ -1,0 +1,21 @@
+#!/bin/bash
+# A USB device that re-enumerates while the VM is starting is not hot-plugged by Incus (EXP-0013).
+# At +3 s and +15 s: cycle the hub port of every USB device of the VM that no process holds, or that
+# is gone from the bus but whose port we know; it comes back as a new device and Incus attaches it.
+. /usr/local/lib/incus-devwatch/lib.sh
+is_vm || exit 0
+for delay in 3 12; do
+  sleep $delay
+  for id in $INCUS_USB; do
+    if d=$(usb_dev "$id"); then
+      is_open "$(usb_node "$d")" && continue
+      state="not attached"
+    else
+      state="gone from the bus"
+    fi
+    port=$(cat "$STATE/usb-ports/$id" 2>/dev/null) || continue      # never seen: probably unplugged
+    [ -w "$port/disable" ] || { log "USB $id $state, port unknown"; continue; }
+    echo 1 > "$port/disable"; sleep 1; echo 0 > "$port/disable"
+    log "USB $id $state, cycled ${port##*/}"
+  done
+done

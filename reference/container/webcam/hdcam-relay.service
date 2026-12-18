@@ -1,0 +1,17 @@
+[Unit]
+Description=On-demand HD webcam relay (UVC MJPEG 1080p30 -> v4l2loopback /dev/video10)
+After=systemd-udevd.service
+ConditionPathExists=/usr/local/bin/hdcam-relay
+
+[Service]
+ExecStartPre=/bin/sh -c 'for i in $(seq 1 30); do [ -c /dev/video10 ] && exit 0; sleep 1; done; echo "/dev/video10 missing (is v4l2loopback loaded on the host?)"; exit 1'
+ExecStart=/usr/bin/python3 /usr/local/bin/hdcam-relay
+DynamicUser=yes
+SupplementaryGroups=video camraw render
+CacheDirectory=hdcam-relay
+Environment=XDG_CACHE_HOME=/var/cache/hdcam-relay
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

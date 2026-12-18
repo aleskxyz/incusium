@@ -1,0 +1,13 @@
+#!/bin/bash
+# USB devices of the instance left without any interface driver (QEMU crashes in spice on exit
+# and never re-attaches them, EXP-0011): re-enumerate them.
+. /usr/local/lib/incus-devwatch/lib.sh
+for id in $INCUS_USB; do
+  d=$(usb_dev "$id") || continue
+  usb_has_driver "$d" && continue
+  wait_until 30 bash -c ". /usr/local/lib/incus-devwatch/lib.sh; ! usb_busy $id" || { log "USB $id still held"; continue; }
+  inst_stopped || exit 0
+  usb_has_driver "$d" && continue
+  echo 0 > "$d/authorized"; sleep 1; echo 1 > "$d/authorized"
+  log "USB $id (${d##*/}) had no driver, re-enumerated"
+done

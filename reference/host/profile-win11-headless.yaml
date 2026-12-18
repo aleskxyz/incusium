@@ -1,0 +1,7 @@
+config:
+  limits.memory: 32GiB
+description: win11 without passthrough (Incus console/RDP); 32 GiB
+devices: {}
+name: win11-headless
+used_by: []
+project: default

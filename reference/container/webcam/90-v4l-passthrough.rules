@@ -1,0 +1,10 @@
+# LXC: create/remove V4L2 nodes on hotplug (host allows c 81:* via cgroup).
+# The real UVC webcam is owned by group "camraw" (only hdcam-relay), so desktop
+# apps only see the v4l2loopback "HD Webcam" (/dev/video10, group video).
+SUBSYSTEM!="video4linux", GOTO="v4l_end"
+ACTION=="remove", RUN+="/bin/rm -f /dev/%k", GOTO="v4l_end"
+ACTION!="add", GOTO="v4l_end"
+ENV{V4L_GROUP}="video"
+DRIVERS=="uvcvideo", ENV{V4L_GROUP}="camraw"
+RUN+="/bin/sh -c 'rm -f /dev/%k; mknod -m 0660 /dev/%k c %M %m && chgrp $env{V4L_GROUP} /dev/%k'"
+LABEL="v4l_end"

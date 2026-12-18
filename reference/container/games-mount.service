@@ -1,0 +1,16 @@
+# Inside the fedora container. Mounts win11's games disk (NTFS, D: in Windows) when the host gives it
+# as /dev/games (fedora-desktop profile, optional). Docs: vm-guide (guide/10-shared-games-disk.md, experiences/)
+[Unit]
+Description=Mount the shared games disk (NTFS) at /home/<user>/Games if present
+ConditionPathExists=/dev/games
+After=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=/usr/bin/install -d -o <user> -g <user> /home/<user>/Games
+ExecStart=/usr/bin/mount -t ntfs3 -o uid=<uid>,gid=<gid>,umask=022,windows_names,discard,noatime /dev/games /home/<user>/Games
+ExecStop=/usr/bin/umount /home/<user>/Games
+
+[Install]
+WantedBy=multi-user.target

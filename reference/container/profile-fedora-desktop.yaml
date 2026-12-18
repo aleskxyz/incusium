@@ -1,0 +1,41 @@
+config:
+  limits.memory: 60GiB
+description: fedora desktop on the Arc (card1/renderD129) and host ttys; 60 GiB
+devices:
+  dri-card:
+    path: /dev/dri/card1
+    source: /dev/dri/card1
+    type: unix-char
+  dri-render:
+    path: /dev/dri/renderD129
+    source: /dev/dri/renderD129
+    type: unix-char
+  games:
+    path: /dev/games
+    required: "false"
+    source: /dev/mapper/games-ntfs
+    type: unix-block
+  tty0:
+    path: /dev/tty0
+    source: /dev/tty0
+    type: unix-char
+  tty2:
+    path: /dev/tty2
+    source: /dev/tty2
+    type: unix-char
+  tty3:
+    path: /dev/tty3
+    source: /dev/tty3
+    type: unix-char
+  tty4:
+    path: /dev/tty4
+    source: /dev/tty4
+    type: unix-char
+  tty5:
+    path: /dev/tty5
+    source: /dev/tty5
+    type: unix-char
+name: fedora-desktop
+used_by:
+  - /1.0/instances/fedora
+project: default

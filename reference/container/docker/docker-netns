@@ -1,0 +1,38 @@
+#!/bin/sh
+# docker-netns up|down: own network namespace "docker" for the Docker engine in a desktop
+# container that shares the host network. Docker's bridges, NAT and iptables rules live only
+# inside this namespace.
+#   netns "docker": eth0 <docker-ip>/<prefix>, gateway <lan-gw>
+#   host side:      <veth> attached to <pubbr> (the routed proxy-ARP bridge of step 02)
+set -e
+NS=docker
+HOSTIF=<veth>          # e.g. vdock0
+BRIDGE=<pubbr>
+ADDR=<docker-ip>/<prefix>
+GW=<lan-gw>
+
+down() {
+    ip link del "$HOSTIF" 2>/dev/null || true      # removes both veth ends
+    ip netns del "$NS" 2>/dev/null || true
+}
+
+case "$1" in
+up)
+    down
+    ip netns add "$NS"
+    ip link add "$HOSTIF" type veth peer name eth0 netns "$NS"
+    ip link set "$HOSTIF" master "$BRIDGE"
+    ip link set "$HOSTIF" up
+    ip -n "$NS" link set lo up
+    ip -n "$NS" addr add "$ADDR" dev eth0
+    ip -n "$NS" link set eth0 up
+    ip -n "$NS" route add default via "$GW"
+    ;;
+down)
+    down
+    ;;
+*)
+    echo "usage: $0 up|down" >&2
+    exit 2
+    ;;
+esac

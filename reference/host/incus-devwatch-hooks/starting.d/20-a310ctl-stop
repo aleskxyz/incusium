@@ -1,0 +1,5 @@
+#!/bin/bash
+# a310ctl maps the Arc's registers (resource0): stop it before the GPU goes to vfio (EXP-0006).
+. /usr/local/lib/incus-devwatch/lib.sh
+has_pci 0000:03:00.0 || exit 0
+if systemctl is-active --quiet a310ctl; then systemctl stop a310ctl; log "stopped a310ctl (GPU goes to $INCUS_INSTANCE)"; fi

@@ -1,0 +1,7 @@
+#!/bin/bash
+# a310ctl back once the GPU is on i915 again (re-applies the settings the card lost on FLR).
+. /usr/local/lib/incus-devwatch/lib.sh
+[ "$(pci_driver 0000:03:00.0)" = i915 ] || exit 0
+systemctl is-enabled --quiet a310ctl || exit 0
+systemctl is-active --quiet a310ctl && exit 0
+systemctl start a310ctl && log "started a310ctl"

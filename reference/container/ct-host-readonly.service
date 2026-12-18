@@ -1,0 +1,18 @@
+[Unit]
+Description=Make the host root bind mount /host recursively read-only
+DefaultDependencies=no
+After=local-fs.target
+Before=sysinit.target
+ConditionPathIsMountPoint=/host
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/mount -o remount,bind,ro=recursive /host
+# Drop the host virtual filesystems: they are not files on disk and tools that
+# scan the mount table (e.g. libapparmor looking for securityfs) would pick up
+# the host copies under /host and fail on them.
+ExecStartPost=-/usr/bin/umount -R -l /host/sys /host/proc /host/dev /host/run
+RemainAfterExit=yes
+
+[Install]
+WantedBy=sysinit.target

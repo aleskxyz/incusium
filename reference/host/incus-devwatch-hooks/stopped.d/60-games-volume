@@ -1,0 +1,18 @@
+#!/bin/bash
+# period: 5m
+# Games disk (block volume "games", GPT, NTFS in partition 2) for the desktop container:
+# Incus deactivates the LV after the VM stops; keep it active (EXP-0019) and keep partition 2
+# mapped at /dev/mapper/games-ntfs (EXP-0018). Also in periodic.d.
+. /usr/local/lib/incus-devwatch/lib.sh
+LV=incus/custom_default_games.block PART=2 NAME=games-ntfs
+[ "$INCUS_EVENT" = stopped ] && [ "$INCUS_REASON" != startup ] && sleep 8   # Incus deactivates a bit after the stop
+lvs "$LV" >/dev/null 2>&1 || exit 0
+if [ "$(lvs --noheadings -o lv_active "$LV" | tr -d ' ')" != active ]; then
+  lvchange -ay -K "$LV" && log "activated $LV" || exit 1
+fi
+[ -e /dev/mapper/$NAME ] && exit 0
+table=$(sfdisk -J "/dev/$LV" | python3 -c "
+import json, os, sys
+p = [x for x in json.load(sys.stdin)['partitiontable']['partitions'] if x['node'].endswith('$PART')][0]
+print(f\"0 {p['size']} linear {os.path.realpath('/dev/$LV')} {p['start']}\")") || exit 1
+dmsetup create $NAME --table "$table" && log "mapped partition $PART of $LV to /dev/mapper/$NAME"

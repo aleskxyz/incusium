@@ -1,0 +1,16 @@
+#!/bin/sh
+# Turn on monitors that appear while SDDM's X11 login screen runs (e.g. a KVM switch flipped
+# back after the container started). Xorg sees the new monitor but leaves it off; nothing in the
+# login screen enables it. The Plasma session (Wayland/KWin) handles this itself.
+sleep 1
+for pid in $(pgrep -x Xorg); do
+    auth=$(tr '\0' '\n' < /proc/$pid/cmdline | grep -A1 -x -- -auth | tail -1)
+    case "$auth" in /run/sddm/*) ;; *) continue ;; esac
+    for sock in /tmp/.X11-unix/X*; do
+        d=":${sock##*/X}"
+        if DISPLAY=$d XAUTHORITY=$auth xrandr --auto 2>/dev/null; then
+            logger -t greeter-monitor-on "xrandr --auto on $d (Xorg $pid)"
+        fi
+    done
+done
+exit 0

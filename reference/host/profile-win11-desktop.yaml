@@ -1,0 +1,39 @@
+config:
+  limits.memory: 32GiB
+description: win11 with Arc GPU, HDMI audio, USB devices, games disk; 32 GiB
+devices:
+  bt:
+    productid: "0029"
+    type: usb
+    vendorid: "8087"
+  games:
+    pool: default
+    source: games
+    type: disk
+  gowork:
+    productid: "4155"
+    type: usb
+    vendorid: 4c4a
+  gpu:
+    gputype: physical
+    pci: "0000:03:00.0"
+    type: gpu
+  gpu-audio:
+    address: "0000:04:00.0"
+    type: pci
+  kbd24:
+    productid: fa70
+    type: usb
+    vendorid: 25a7
+  logi:
+    productid: c548
+    type: usb
+    vendorid: 046d
+  webcam:
+    productid: "0103"
+    type: usb
+    vendorid: 1d6c
+name: win11-desktop
+used_by:
+  - /1.0/instances/win11
+project: default

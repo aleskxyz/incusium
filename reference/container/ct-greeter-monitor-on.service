@@ -1,0 +1,6 @@
+[Unit]
+Description=Turn on monitors that appear while the SDDM login screen runs
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/greeter-monitor-on

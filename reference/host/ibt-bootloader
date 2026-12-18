@@ -1,0 +1,51 @@
+#!/usr/bin/python3 -I
+# ibt-bootloader [vendor:product]: reset an Intel USB Bluetooth controller into its bootloader
+# (Intel HCI command 0xfc01, the same as the kernel's btintel_reset_to_bootloader()), via usbfs.
+# btusb must not be bound to it (else the host reloads firmware right away).
+# Why: Windows' Intel driver in win11 fails (Code 10) on a chip that already runs firmware the
+# host loaded; from the bootloader it loads its own firmware and works.
+# Docs: vm-guide (guide/04-07, experiences/)
+import ctypes, fcntl, glob, os, struct, sys, time
+
+vid, pid = (sys.argv[1] if len(sys.argv) > 1 else "8087:0029").lower().split(":")
+
+
+def find():
+    for d in glob.glob("/sys/bus/usb/devices/[0-9]*-*"):
+        if ":" in os.path.basename(d):
+            continue
+        try:
+            if open(f"{d}/idVendor").read().strip() == vid and open(f"{d}/idProduct").read().strip() == pid:
+                return d
+        except OSError:
+            pass
+    return None
+
+
+d = find()
+if not d:
+    print(f"ibt-bootloader: no {vid}:{pid} device")
+    sys.exit(0)
+if glob.glob(f"{d}:*/driver"):
+    print(f"ibt-bootloader: {os.path.basename(d)} still has a kernel driver, not resetting")
+    sys.exit(1)
+devnum = int(open(f"{d}/devnum").read())
+node = "/dev/bus/usb/%03d/%03d" % (int(open(f"{d}/busnum").read()), devnum)
+params = struct.pack("<BBBBI", 0x01, 0x01, 0x01, 0x00, 0)    # reset_type, patch_enable, ddc_reload, boot_option, boot_param
+cmd = struct.pack("<HB", 0xfc01, len(params)) + params
+buf = ctypes.create_string_buffer(cmd, len(cmd))
+ct = struct.pack("<BBHHHI4xQ", 0x20, 0x00, 0, 0, len(cmd), 2000, ctypes.addressof(buf))   # usbdevfs_ctrltransfer
+fd = os.open(node, os.O_RDWR)
+try:
+    fcntl.ioctl(fd, 0xC0185500, bytearray(ct))   # USBDEVFS_CONTROL
+except OSError as e:
+    print(f"ibt-bootloader: ioctl: {e} (may already be resetting)")
+os.close(fd)
+# wait for the chip to come back as a new USB device (bootloader)
+for _ in range(50):
+    time.sleep(0.1)
+    n = find()
+    if n and int(open(f"{n}/devnum").read()) != devnum:
+        print(f"ibt-bootloader: {vid}:{pid} back in bootloader as device {int(open(f'{n}/devnum').read())}")
+        sys.exit(0)
+print(f"ibt-bootloader: {vid}:{pid} did not re-enumerate within 5 s")

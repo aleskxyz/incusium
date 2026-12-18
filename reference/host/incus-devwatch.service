@@ -1,0 +1,12 @@
+[Unit]
+Description=Run hook scripts (/etc/incus-devwatch/*.d) on Incus instance events
+After=incus.service
+Wants=incus.service
+
+[Service]
+ExecStart=/usr/local/sbin/incus-devwatch
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

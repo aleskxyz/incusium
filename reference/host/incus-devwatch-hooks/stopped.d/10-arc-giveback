@@ -1,0 +1,26 @@
+#!/bin/bash
+# Intel Arc A310 (03:00.0) + HDMI audio (04:00.0) back to i915 / snd_hda_intel after a VM:
+# clear bit 0 of HSW_AUD_CHICKENBIT (BAR0 0x65f10) that Windows leaves set, else the host HDMI
+# codec doesn't answer (EXP-0005); bind GPU first, then audio; check the codec, rebind once.
+# Retries the probe for 90 s: right after a forced stop it fails with EINVAL (EXP-0010).
+. /usr/local/lib/incus-devwatch/lib.sh
+GPU=0000:03:00.0 AUD=0000:04:00.0
+has_pci $GPU || has_pci $AUD || exit 0
+pci_on_host $GPU && pci_on_host $AUD && exit 0
+wait_until 90 bash -c ". /usr/local/lib/incus-devwatch/lib.sh; ! pci_busy $GPU && ! pci_busy $AUD" \
+  || { log "GPU/audio still held after 90 s, not touched"; exit 1; }
+inst_stopped || { log "$INCUS_INSTANCE is running again, not touched"; exit 0; }
+mmio_fix() { /usr/local/lib/incus-devwatch/mmio-clear $GPU 0 0x65f10 0x4001; }
+giveback() { pci_on_host "$1" || pci_reprobe "$1" >/dev/null; pci_on_host "$1"; }
+pci_on_host $GPU || mmio_fix
+for a in $GPU $AUD; do
+  wait_until 90 giveback $a || { log "$a: still no host driver after 90 s"; exit 1; }
+  log "$a: on '$(pci_driver $a)'"
+done
+mmio_fix
+codec() { grep -qs 'Intel DG2 HDMI' /proc/asound/card*/codec#*; }
+if wait_until 10 codec; then log "HDMI codec ok"
+else
+  log "HDMI codec missing, rebinding audio once"; pci_reprobe $AUD
+  wait_until 10 codec && log "HDMI codec ok after rebind" || { log "HDMI codec STILL MISSING"; exit 1; }
+fi

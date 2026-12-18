@@ -1,0 +1,6 @@
+#!/bin/sh
+# /usr/local/bin/coi in the desktop container (step 13).
+# Runs Coi (installed as /usr/local/libexec/coi) with its own Incus client config: one remote, the host's
+# Incus, with Coi's own certificate and the project "coi" as default.
+export INCUS_CONF="$HOME/.config/incus-coi"
+exec /usr/local/libexec/coi "$@"

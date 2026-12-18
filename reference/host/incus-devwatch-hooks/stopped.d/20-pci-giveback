@@ -1,0 +1,11 @@
+#!/bin/bash
+# Any other PCI device of the instance left on vfio-pci / without driver: once QEMU let go,
+# clear driver_override and let the kernel bind its host driver (retry 90 s).
+. /usr/local/lib/incus-devwatch/lib.sh
+for a in $INCUS_PCI; do
+  [ -d "$PCI/$a" ] && ! pci_on_host $a || continue
+  wait_until 90 bash -c ". /usr/local/lib/incus-devwatch/lib.sh; ! pci_busy $a" || { log "$a still held, not touched"; continue; }
+  inst_stopped || { log "$INCUS_INSTANCE is running again"; exit 0; }
+  wait_until 90 bash -c ". /usr/local/lib/incus-devwatch/lib.sh; pci_on_host $a || pci_reprobe $a >/dev/null; pci_on_host $a" \
+    && log "$a: on '$(pci_driver $a)'" || log "$a: still no host driver after 90 s"
+done

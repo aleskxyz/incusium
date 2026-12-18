@@ -1,0 +1,23 @@
+#!/usr/bin/python3 -I
+# mmio-clear PCI_ADDR BAR OFFSET BITS [--read]: clear BITS in a 32-bit MMIO register of a PCI device
+# (enables memory decoding first if needed). --read only prints the value.
+import mmap, os, struct, sys
+addr, bar, off, bits = sys.argv[1], int(sys.argv[2]), int(sys.argv[3], 0), int(sys.argv[4], 0)
+base = f"/sys/bus/pci/devices/{addr}"
+with open(f"{base}/config", "r+b") as c:
+    c.seek(4); cmd = struct.unpack("<H", c.read(2))[0]
+    if not cmd & 0x2:
+        c.seek(4); c.write(struct.pack("<H", cmd | 0x2))
+fd = os.open(f"{base}/resource{bar}", os.O_RDWR | os.O_SYNC)
+m = mmap.mmap(fd, (off & ~0xfff) + 0x1000, mmap.MAP_SHARED, mmap.PROT_READ | mmap.PROT_WRITE)
+v = struct.unpack_from("<I", m, off)[0]
+if "--read" in sys.argv:
+    print(f"{addr}: MMIO 0x{off:x} = 0x{v:08x}")
+elif v == 0xffffffff:
+    print(f"{addr}: MMIO 0x{off:x} reads 0xffffffff (device asleep?), not touched")
+elif v & bits:
+    struct.pack_into("<I", m, off, v & ~bits)
+    n = struct.unpack_from("<I", m, off)[0]
+    if n != v:
+        print(f"{addr}: MMIO 0x{off:x} 0x{v:08x} -> 0x{n:08x}")
+m.close(); os.close(fd)

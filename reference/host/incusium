@@ -1,0 +1,65 @@
+#!/bin/bash
+# incusium: start Incus instances in a mode (profile <name>-<mode>), stop them, show status.
+#   incusium                    all instances: state and mode
+#   incusium <name>             one instance: state, mode, modes it can use
+#   incusium <name> <mode>      start in that mode (profile <name>-<mode>, or the exact profile name);
+#                               refused if the instance is running in another mode
+#   incusium <name> stop        clean stop, --force after 120 s
+set -o pipefail
+die() { echo "incusium: $*" >&2; exit 1; }
+
+# instance row: name state profile...  (exact name match)
+rows() { incus list -f json | python3 -Ic 'import json,sys
+for i in json.load(sys.stdin): print(i["name"], i["status"].upper(), *i["profiles"])'; }
+row() { rows | awk -v n="$1" '$1==n'; }
+state_of() { row "$1" | cut -d" " -f2; }
+profiles_of() { row "$1" | cut -d" " -f3-; }
+mode_of() { local p; for p in $(profiles_of "$1"); do [[ $p == "$1"-* ]] && echo "${p#"$1"-}"; done; }
+modes_for() { incus profile list -f csv -c n | grep "^$1-" | sed "s/^$1-//" | tr '\n' ' '; }
+show() { printf '%-10s %-8s %s\n' "$1" "$(state_of "$1")" "$(mode_of "$1" | tr '\n' ' ')"; }
+
+if [ $# -eq 0 ]; then
+    printf '%-10s %-8s %s\n' NAME STATE MODE
+    for n in $(rows | cut -d" " -f1); do show "$n"; done
+    exit 0
+fi
+
+name=$1; [ -n "$(row "$name")" ] || die "no instance '$name'"
+state=$(state_of "$name"); mode=$(mode_of "$name")
+
+if [ $# -eq 1 ]; then
+    show "$name"; echo "modes: $(modes_for "$name")"; exit 0
+fi
+[ $# -eq 2 ] || die "usage: incusium [<name> [<mode>|stop]]"
+
+if [ "$2" = stop ]; then
+    [ "$state" = STOPPED ] && { echo "$name is already stopped"; exit 0; }
+    echo "stopping $name"
+    incus stop "$name" --timeout 120 || { echo "clean stop failed, forcing"; incus stop "$name" --force; }
+    exit
+fi
+
+# resolve the profile: <name>-<mode>, else the exact name
+all=$(incus profile list -f csv -c n)
+if grep -qx -- "$name-$2" <<<"$all"; then want=$name-$2
+elif grep -qx -- "$2" <<<"$all"; then want=$2
+else die "no profile '$name-$2' or '$2' (modes for $name: $(modes_for "$name"))"; fi
+
+case $state in
+STOPPED) ;;
+RUNNING)
+    if [[ " $(profiles_of "$name") " == *" $want "* ]]; then echo "$name is already running in mode ${want#"$name"-}"; exit 0; fi
+    die "$name is running in mode '${mode:-none}'; stop it first: incusium $name stop" ;;
+*) die "$name is $state" ;;
+esac
+
+# swap the <name>-* profile(s) for the wanted one, keep the rest
+new=()
+for p in $(profiles_of "$name"); do [[ $p == "$name"-* || $p == "$want" ]] || new+=("$p"); done
+new+=("$want")
+list=${new[*]}
+if [ "$list" != "$(profiles_of "$name")" ]; then
+    incus profile assign "$name" "${new[@]}" || exit
+fi
+echo "starting $name in mode ${want#"$name"-} (profiles: $list)"
+incus start "$name"

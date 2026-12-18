@@ -1,0 +1,7 @@
+config:
+  limits.memory: 24GiB
+description: fedora without Arc/ttys (SSH/remote desktop, iGPU renderD128); 24 GiB
+devices: {}
+name: fedora-headless
+used_by: []
+project: default

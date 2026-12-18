@@ -1,0 +1,12 @@
+#!/bin/bash
+# Intel AX200 Bluetooth back to the host once the VM let go: drop the udev flag, load btusb
+# (it accepts the firmware Windows loaded).
+. /usr/local/lib/incus-devwatch/lib.sh
+[ -e /run/incus-devwatch-btusb-off ] || exit 0
+# at watcher start (host boot) also for instances without the chip, but only if nobody holds it
+has_usb 8087:0029 || { [ "$INCUS_REASON" = startup ] && ! usb_busy 8087:0029; } || exit 0
+wait_until 60 bash -c ". /usr/local/lib/incus-devwatch/lib.sh; ! usb_busy 8087:0029" || { log "chip still held"; exit 1; }
+inst_stopped || exit 0
+rm -f /run/incus-devwatch-btusb-off
+modprobe btusb && log "btusb loaded"
+sleep 2

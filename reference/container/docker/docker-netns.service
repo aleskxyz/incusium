@@ -1,0 +1,11 @@
+[Unit]
+Description=Network namespace "docker" for the Docker engine (own address on the routed bridge)
+Documentation=file:///usr/local/sbin/docker-netns
+Before=containerd.service docker.service
+StopWhenUnneeded=yes
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/docker-netns up
+ExecStop=/usr/local/sbin/docker-netns down

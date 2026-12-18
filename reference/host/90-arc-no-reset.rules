@@ -1,0 +1,5 @@
+# Arc A310 passthrough: disable PCI reset (FLR / bus) for the Arc HDMI audio function only.
+# FLR of 04:00.0 after a Windows session froze the host (2026-12-13). GPU (03:00.0) keeps its
+# default "flr bus" (GPU FLR tested safe after a Windows session).
+# ATTR{reset_method}="" does a 0-byte write that the kernel ignores, so echo a newline instead.
+ACTION=="add", SUBSYSTEM=="pci", KERNEL=="0000:04:00.0", RUN+="/bin/sh -c 'echo > /sys/bus/pci/devices/%k/reset_method'"

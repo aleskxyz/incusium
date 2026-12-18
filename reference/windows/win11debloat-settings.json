@@ -1,0 +1,133 @@
+{
+    "Version": "1.0",
+    "Settings": [
+        {
+            "Value": true,
+            "Name": "RemoveApps"
+        },
+        {
+            "Value": "Microsoft.WindowsCamera,Microsoft.WindowsAlarms,Microsoft.Windows.DevHome,Microsoft.WindowsFeedbackHub,Microsoft.XboxGamingOverlay,Microsoft.BingSearch,Clipchamp.Clipchamp,MSTeams,Microsoft.Todos,MicrosoftWindows.CrossDevice,Microsoft.BingNews,Microsoft.OneDrive,Microsoft.OutlookForWindows,Microsoft.YourPhone,Microsoft.Windows.Photos,Microsoft.PowerAutomateDesktop,MicrosoftCorporationII.QuickAssist,Microsoft.MicrosoftSolitaireCollection,Microsoft.WindowsSoundRecorder,Microsoft.StartExperiencesApp,Microsoft.MicrosoftStickyNotes,Microsoft.BingWeather,Microsoft.WidgetsPlatformRuntime,MicrosoftWindows.Client.WebExperience,Microsoft.GamingApp",
+            "Name": "Apps"
+        },
+        {
+            "Value": true,
+            "Name": "DisableEdgeAI"
+        },
+        {
+            "Value": true,
+            "Name": "DisableStartPhoneLink"
+        },
+        {
+            "Value": true,
+            "Name": "DisableRecall"
+        },
+        {
+            "Value": true,
+            "Name": "ShowKnownFileExt"
+        },
+        {
+            "Value": true,
+            "Name": "DisableCopilot"
+        },
+        {
+            "Value": true,
+            "Name": "DisableTransparency"
+        },
+        {
+            "Value": true,
+            "Name": "DisableLocationServices"
+        },
+        {
+            "Value": true,
+            "Name": "DisableNotepadAI"
+        },
+        {
+            "Value": true,
+            "Name": "DisableDesktopSpotlight"
+        },
+        {
+            "Value": true,
+            "Name": "DisableChromeAI"
+        },
+        {
+            "Value": true,
+            "Name": "DisableWidgets"
+        },
+        {
+            "Value": true,
+            "Name": "DisableDVR"
+        },
+        {
+            "Value": true,
+            "Name": "DisablePaintAI"
+        },
+        {
+            "Value": true,
+            "Name": "DisableDeviceAutoAppDownload"
+        },
+        {
+            "Value": true,
+            "Name": "DisableBing"
+        },
+        {
+            "Value": true,
+            "Name": "DisableFindMyDevice"
+        },
+        {
+            "Value": true,
+            "Name": "DisableLockscreenTips"
+        },
+        {
+            "Value": true,
+            "Name": "EnableDarkMode"
+        },
+        {
+            "Value": true,
+            "Name": "DisableAISvcAutoStart"
+        },
+        {
+            "Value": true,
+            "Name": "DisableGameBarIntegration"
+        },
+        {
+            "Value": true,
+            "Name": "DisableEdgeAds"
+        },
+        {
+            "Value": true,
+            "Name": "DisableTelemetry"
+        },
+        {
+            "Value": true,
+            "Name": "DisableSuggestions"
+        },
+        {
+            "Value": true,
+            "Name": "DisableDriverUpdates"
+        },
+        {
+            "Value": true,
+            "Name": "DisableSettings365Ads"
+        },
+        {
+            "Value": true,
+            "Name": "ShowHiddenFolders"
+        },
+        {
+            "Value": true,
+            "Name": "DisableAnimations"
+        },
+        {
+            "Value": true,
+            "Name": "DisableStoreSearchSuggestions"
+        },
+        {
+            "Value": true,
+            "Name": "DisableStickyKeys"
+        },
+        {
+            "Value": true,
+            "Name": "CreateRestorePoint"
+        }
+    ]
+}
