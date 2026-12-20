@@ -53,6 +53,7 @@ drivers, versions and error texts, then read the matching files and check their 
 | [EXP-0054](EXP-0054-coi-restricted-incus-project-needs.md) | Coi in a restricted Incus project - the project must allow low-level keys, the user's UID/GID and nesting, and Coi must not use shift | 13 | fixed | observed-once | `coi`, `ai-agents`, `incus-project`, `restricted-project`, `raw.idmap`, `shift`, `ovn`, `desktop-container` |
 | [EXP-0055](EXP-0055-coi-from-host-network-container-paths-and-firewall.md) | Coi in a container that shares the host's network - the project path must exist on the host, and Coi's firewall rules land on the host | 09, 13 | fixed | observed-once | `coi`, `ai-agents`, `desktop-container`, `host-network`, `nftables`, `iptables-legacy`, `iptables-nft`, `symlink`, `setcap` |
 | [EXP-0056](EXP-0056-coi-restricted-certificate-hides-bridge-gateway.md) | Coi needs a full-access certificate - one restricted to its project can't read the bridge's address, so Coi can't scope its network rules | 13 | workaround | observed-once | `coi`, `ai-agents`, `restricted-certificate`, `incus-project`, `gateway`, `nftables`, `network-isolation` |
+| [EXP-0057](EXP-0057-brave-webgpu-linux-arc-angle-gl.md) | Brave on Linux Wayland with Intel Arc - WebGPU sites get no adapter until --enable-unsafe-webgpu; ANGLE Vulkan breaks WebGL 2 | 09 | workaround | observed-once | `brave`, `chromium`, `webgpu`, `webgl2`, `pci:8086:56a6`, `pci:8086:3e92`, `intel-arc`, `a310`, `dg2`, `uhd-630`, `mesa`, `anv`, `vaapi`, `iHD`, `wayland`, `angle`, `desktop-container` |
 
 ## By step
 
@@ -65,7 +66,7 @@ drivers, versions and error texts, then read the matching files and check their 
 - [06-usb-bluetooth](../guide/06-usb-bluetooth.md): EXP-0011, EXP-0012, EXP-0013, EXP-0014
 - [07-device-watcher](../guide/07-device-watcher.md): EXP-0005, EXP-0006, EXP-0010, EXP-0011, EXP-0012, EXP-0013, EXP-0017, EXP-0019
 - [08-profiles](../guide/08-profiles.md): EXP-0017, EXP-0031
-- [09-linux-desktop-container](../guide/09-linux-desktop-container.md): EXP-0032, EXP-0033, EXP-0041, EXP-0042, EXP-0043, EXP-0044, EXP-0045, EXP-0046, EXP-0047, EXP-0048, EXP-0049, EXP-0050, EXP-0053, EXP-0055
+- [09-linux-desktop-container](../guide/09-linux-desktop-container.md): EXP-0032, EXP-0033, EXP-0041, EXP-0042, EXP-0043, EXP-0044, EXP-0045, EXP-0046, EXP-0047, EXP-0048, EXP-0049, EXP-0050, EXP-0053, EXP-0055, EXP-0057
 - [10-shared-games-disk](../guide/10-shared-games-disk.md): EXP-0018, EXP-0019, EXP-0020, EXP-0021
 - [11-windows-cleanup](../guide/11-windows-cleanup.md): EXP-0007, EXP-0021, EXP-0026
 - [12-maintenance](../guide/12-maintenance.md): EXP-0009, EXP-0023, EXP-0030, EXP-0039, EXP-0052

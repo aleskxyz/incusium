@@ -117,6 +117,25 @@ wants remote desktop into the container ([EXP-0048](../experiences/EXP-0048-krdp
     ([EXP-0050](../experiences/EXP-0050-docker-in-host-network-container-own-netns.md)); needs the routed bridge of step 02
     for a LAN address. Install `iptables-nft` **before** Docker, so nothing in the container writes
     `iptables-legacy` rules on the host's network.
+13. **Brave** (optional, ask the operator): vendor RPM/DEB (not Flatpak), then the cmdline GPU wrapper so
+    WebGPU games get an adapter and WebGL 2 still works
+    ([EXP-0057](../experiences/EXP-0057-brave-webgpu-linux-arc-angle-gl.md)). Needs Mesa Vulkan + iHD
+    (already in the desktop package set, EXP-0041 / EXP-0042). Files:
+    [reference/container/brave](../reference/container/brave/). Generate `/etc/brave-gpu.env` from the
+    **display** GPU's `by-path` render node (`pci-<gpu>-render`), not `<other-gpu>`. Keep `brave://flags`
+    at Default. Verify on a full quit and menu start, not Relaunch from the flags page:
+    ```sh
+    # inside <ct>, as root, after Brave is installed
+    install -m 755 brave-with-gpu /usr/local/libexec/brave-with-gpu
+    install -m 644 brave-flags.conf /etc/brave-flags.conf
+    # write /etc/brave-gpu.env (commands in EXP-0057)
+    mkdir -p /usr/local/share/applications
+    sed 's|^Exec=/usr/bin/brave-browser-stable|Exec=/usr/local/libexec/brave-with-gpu|' \
+      /usr/share/applications/brave-browser.desktop > /usr/local/share/applications/brave-browser.desktop
+    ```
+    `brave://gpu`: `Display type: ANGLE_OPENGL`, renderer the display GPU, **WebGPU: Hardware accelerated**,
+    Command Line contains `--enable-unsafe-webgpu`, `--flag-switches-begin --flag-switches-end` empty.
+    `await navigator.gpu.requestAdapter()` on https is not `null`.
 
 ## Verify
 ```sh
@@ -146,3 +165,4 @@ ip addr; ip route; sudo nft list ruleset | head     # host: unchanged by the con
 - [EXP-0049](../experiences/EXP-0049-webcam-1080p-via-on-demand-v4l2loopback-relay.md): check if the webcam gives apps only 640x480
 - [EXP-0050](../experiences/EXP-0050-docker-in-host-network-container-own-netns.md): check if Docker should run in the desktop container
 - [EXP-0055](../experiences/EXP-0055-coi-from-host-network-container-paths-and-firewall.md): check if a tool in the container (e.g. Coi, step 13) changes the host's firewall or needs host paths
+- [EXP-0057](../experiences/EXP-0057-brave-webgpu-linux-arc-angle-gl.md): check if Brave/Chromium should run WebGPU games or WebGL 2 on Intel Arc (especially with a second Intel GPU)

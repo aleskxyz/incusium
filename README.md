@@ -23,7 +23,7 @@ Every guest is optional.
 | **Device watcher** | Gives the GPU, USB devices and Bluetooth back to the host when a guest stops; stops and starts host services around it; fully event-driven, hooks are plain scripts | 07 |
 | **Shared games disk** | One NTFS volume for Steam libraries of Windows and Linux (Proton), attached to whichever side runs | 10 |
 | **Windows cleanup** | Debloat, updates under control, WinRE, page file, hibernation, RDP, optional local account, all scripted | 11 |
-| **Extras in the container** | 1080p webcam for every app, Docker in its own network, RDP into the running Plasma session (KRDP) | 09 |
+| **Extras in the container** | 1080p webcam for every app, Docker in its own network, RDP into the running Plasma session (KRDP), Brave with WebGPU/WebGL 2 on the display GPU | 09 |
 | **AI agent sandboxes** | [Coi](https://github.com/coipond/coi) in the Linux desktop runs Claude Code, Codex and other agents in throwaway containers on your projects; sandboxes live in one restricted Incus project and reach the internet but not your LAN | 13 |
 | **Networking** | Private NAT network, LAN addresses for guests (also on a **Wi-Fi** host, via proxy ARP), optionally an **OpenWrt VM** as router of the private network | 02 |
 | **Maintenance** | Snapshots and their pitfalls, thin-pool health and repair, update routine | 12 |
