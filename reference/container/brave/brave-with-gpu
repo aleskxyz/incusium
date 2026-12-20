@@ -1,0 +1,29 @@
+#!/bin/bash
+# Launch official Brave with GPU flags. Install as /usr/local/libexec/brave-with-gpu
+# and point desktop Exec= here. Environment: /etc/brave-gpu.env (generated in step 09).
+
+set -euo pipefail
+
+ENV_FILE="${BRAVE_GPU_ENV:-/etc/brave-gpu.env}"
+if [[ -f "$ENV_FILE" ]]; then
+  # shellcheck disable=SC1090
+  set -a
+  # shellcheck source=/dev/null
+  . "$ENV_FILE"
+  set +a
+fi
+
+FLAGS_FILE="${BRAVE_FLAGS_FILE:-/etc/brave-flags.conf}"
+extra=()
+if [[ -f "$FLAGS_FILE" ]]; then
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    [[ -z "$line" || "$line" == \#* ]] && continue
+    extra+=("$line")
+  done < "$FLAGS_FILE"
+fi
+
+if [[ -n "${BRAVE_RENDER_NODE:-}" ]]; then
+  extra+=(--render-node-override="$BRAVE_RENDER_NODE")
+fi
+
+exec /opt/brave.com/brave/brave-browser "${extra[@]}" "$@"

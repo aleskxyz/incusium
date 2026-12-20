@@ -38,7 +38,7 @@ Which steps run depends on what the operator wants (see Decision points):
 |---|---|
 | always | 01, 02, 07, 08, 12 |
 | Windows VM | 03, 04, 11; 05 and 06 per device |
-| Linux desktop container | 09 |
+| Linux desktop container | 09 (webcam, Docker, KRDP, Brave optional inside that step) |
 | games disk (needs both) | 10 |
 | AI agent sandboxes (needs the container) | 13 |
 

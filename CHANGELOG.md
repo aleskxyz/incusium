@@ -6,6 +6,9 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) a
 
 ## [Unreleased]
 
+### Added
+- Step 09: optional Brave install with a cmdline-only GPU wrapper (WebGPU on Intel Arc without breaking WebGL 2), EXP-0057, `reference/container/brave/`.
+
 ## [1.0.0] - 2026-12-18
 
 First release.
