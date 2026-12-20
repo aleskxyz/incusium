@@ -6,6 +6,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) a
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-20
+
 ### Added
 - Step 09: optional Brave install with a cmdline-only GPU wrapper (WebGPU on Intel Arc without breaking WebGL 2), EXP-0057, `reference/container/brave/`.
 
@@ -29,5 +31,6 @@ First release.
 - Versioning: `VERSION`, this changelog, and a GitHub workflow that publishes a release with the version's
   changelog section when a tag `vX.Y.Z` is pushed.
 
-[Unreleased]: https://github.com/aleskxyz/incusium/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/aleskxyz/incusium/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/aleskxyz/incusium/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/aleskxyz/incusium/releases/tag/v1.0.0
